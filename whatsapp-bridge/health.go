@@ -9,6 +9,11 @@ import (
 // "address already in use"), or nil while it is serving.
 var restServerErr atomic.Pointer[string]
 
+// clientOutdated is set while WhatsApp rejects this build's client version
+// (HTTP 405). Reconnecting cannot fix that, only a newer whatsmeow can, so it
+// stays set until WhatsApp accepts a connection.
+var clientOutdated atomic.Bool
+
 // bridgeRuntime is what an in-process UI needs from a running bridge. It is
 // published once the REST server has started and cleared when runBridge
 // returns.
@@ -29,6 +34,7 @@ type healthSnapshot struct {
 	LoggedIn       bool
 	PairingState   string
 	PairingError   string
+	ClientOutdated bool
 	OfflineSync    offlineSyncSnapshot
 	HistoryWipedAt time.Time // zero when history was never wiped
 	Timestamp      time.Time
@@ -47,6 +53,8 @@ func bridgeHealth(sessions *sessionHolder, messageStore *MessageStore) healthSna
 		PairingError: pairing.LastError,
 		OfflineSync:  bridgeOfflineSync.snapshot(),
 		Timestamp:    time.Now(),
+
+		ClientOutdated: clientOutdated.Load(),
 	}
 	if wipedAt, ok := messageStore.historyWipedAt(); ok {
 		h.HistoryWipedAt = wipedAt
@@ -69,6 +77,9 @@ func healthJSON(h healthSnapshot) map[string]interface{} {
 	}
 	if h.PairingError != "" {
 		status["pairing_error"] = h.PairingError
+	}
+	if h.ClientOutdated {
+		status["client_outdated"] = true
 	}
 	if !h.HistoryWipedAt.IsZero() {
 		status["history_wiped_at"] = h.HistoryWipedAt.Unix()

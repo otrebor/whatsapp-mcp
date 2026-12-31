@@ -59,6 +59,8 @@ func deriveTrayView(h *healthSnapshot) trayView {
 	switch {
 	case h.RESTError != "":
 		return trayView{Icon: trayIconRed, Status: "API port in use", Detail: h.RESTError}
+	case h.ClientOutdated && !h.Connected:
+		return trayView{Icon: trayIconRed, Status: "Update required", Detail: "WhatsApp rejected this bridge version"}
 	case h.PairingState == pairingLoggedOut:
 		return trayView{Icon: trayIconGrey, Status: "Logged out: re-pair", CanPair: true}
 	case h.PairingState == pairingAwaitingScan || h.PairingState == pairingTimedOut:

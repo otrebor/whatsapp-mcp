@@ -30,6 +30,8 @@ func TestDeriveTrayView(t *testing.T) {
 		{"syncing with count", &healthSnapshot{PairingState: pairingPaired, Connected: true, OfflineSync: offlineSyncSnapshot{InProgress: true, Messages: 42}}, trayIconAmber, "Syncing…", false, true},
 		{"syncing without count", &healthSnapshot{PairingState: pairingPaired, Connected: true, OfflineSync: offlineSyncSnapshot{InProgress: true}}, trayIconAmber, "Syncing…", false, false},
 		{"connected", &healthSnapshot{PairingState: pairingPaired, Connected: true}, trayIconGreen, "Connected", false, false},
+		{"outdated client", &healthSnapshot{PairingState: pairingPaired, ClientOutdated: true}, trayIconRed, "Update required", false, true},
+		{"outdated client while pairing", &healthSnapshot{PairingState: pairingAwaitingScan, ClientOutdated: true}, trayIconRed, "Update required", false, true},
 		{"paired but offline", &healthSnapshot{PairingState: pairingPaired}, trayIconGrey, "Reconnecting…", false, false},
 	}
 	for _, c := range cases {

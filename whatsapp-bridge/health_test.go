@@ -10,6 +10,8 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/types"
+	"go.mau.fi/whatsmeow/types/events"
+	waLog "go.mau.fi/whatsmeow/util/log"
 )
 
 func TestBridgeHealth_Snapshot(t *testing.T) {
@@ -61,10 +63,11 @@ func TestHealthJSON_Keys(t *testing.T) {
 	full := healthJSON(healthSnapshot{
 		PairingState:   pairingLoggedOut,
 		PairingError:   "boom",
+		ClientOutdated: true,
 		HistoryWipedAt: time.Unix(1600000000, 0),
 		Timestamp:      ts,
 	})
-	if got, want := keys(full), "connected,history_wiped_at,logged_in,offline_sync,pairing_error,pairing_state,status,timestamp"; got != want {
+	if got, want := keys(full), "client_outdated,connected,history_wiped_at,logged_in,offline_sync,pairing_error,pairing_state,status,timestamp"; got != want {
 		t.Errorf("keys = %s, want %s", got, want)
 	}
 	if full["status"] != "disconnected" || full["history_wiped_at"] != int64(1600000000) {
@@ -88,5 +91,39 @@ func TestHealthEndpoint_ConnectedReturns200(t *testing.T) {
 	}
 	if body["status"] != "ok" || body["connected"] != true {
 		t.Errorf("body = %v", body)
+	}
+}
+
+func TestClientOutdated_SetUntilAccepted(t *testing.T) {
+	withPairingState(t, pairingPaired)
+	withOfflineSyncState(t)
+	clientOutdated.Store(false)
+	t.Cleanup(func() { clientOutdated.Store(false) })
+
+	client, store := newTestClient(&mockLIDStore{}), newTestMessageStore(t)
+	handler := newEventHandler(client, store, newSessionSignals(), waLog.Noop)
+	outdated := func() bool {
+		return bridgeHealth(newSessionHolder(client), store).ClientOutdated
+	}
+
+	handler(&events.ClientOutdated{})
+	if !outdated() {
+		t.Fatal("ClientOutdated = false after the event")
+	}
+	// The reconnect loop keeps failing; a disconnect must not hide the cause.
+	handler(&events.Disconnected{})
+	if !outdated() {
+		t.Error("ClientOutdated cleared by Disconnected")
+	}
+	handler(&events.Connected{})
+	if outdated() {
+		t.Error("ClientOutdated still set after Connected")
+	}
+
+	// An unlinked bridge gets a QR code, not Connected.
+	handler(&events.ClientOutdated{})
+	handler(&events.QR{Codes: []string{"code"}})
+	if outdated() {
+		t.Error("ClientOutdated still set after a QR code")
 	}
 }

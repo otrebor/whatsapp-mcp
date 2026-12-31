@@ -1315,6 +1315,14 @@ def bridge_status() -> dict[str, Any]:
         "pairing_state": pairing_state,
         "message": _bridge_status_message(connected, logged_in, pairing_state),
     }
+    if result.get("client_outdated") and not connected:
+        # HTTP 405 from WhatsApp. Not transient, so it overrides the message
+        # derived from the pairing state. Older bridges omit it.
+        status["client_outdated"] = True
+        status["message"] = (
+            "WhatsApp rejected the bridge as outdated (405) and it will not reconnect by itself: "
+            "update whatsmeow, rebuild the bridge and restart it"
+        )
     if result.get("pairing_error"):
         status["pairing_error"] = result["pairing_error"]
     if result.get("history_wiped_at"):

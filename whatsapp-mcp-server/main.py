@@ -473,7 +473,9 @@ def bridge_status() -> dict[str, Any]:
         A dictionary with reachable (bridge answered), connected (online and
         logged in to WhatsApp), logged_in (a session is stored, even if offline),
         pairing_state (starting, awaiting_scan, timed_out, logged_out or paired;
-        None for older bridges) and a human-readable message. history_wiped_at
+        None for older bridges) and a human-readable message. client_outdated
+        is true when WhatsApp rejected the bridge's version: it will not
+        reconnect until whatsmeow is updated and the bridge rebuilt. history_wiped_at
         (Unix time) appears once the previous account's local history was
         deleted because a different account linked. offline_sync reports the
         catch-up of events missed while offline (in_progress, expected and
