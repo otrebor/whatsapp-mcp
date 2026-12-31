@@ -80,6 +80,17 @@ def test_bridge_status_linked_but_offline(monkeypatch):
     assert "temporarily disconnected" in result["message"]
 
 
+def test_bridge_status_client_outdated(monkeypatch):
+    payload = {"connected": False, "logged_in": True, "pairing_state": "paired", "client_outdated": True}
+    _fake_get(monkeypatch, [], DummyResponse(status_code=503, payload=payload))
+
+    result = whatsapp.bridge_status()
+
+    assert result["client_outdated"] is True
+    assert "update whatsmeow" in result["message"]
+    assert "reconnects automatically" not in result["message"]
+
+
 def test_bridge_status_logged_out_keeps_error(monkeypatch):
     payload = {
         "connected": False,

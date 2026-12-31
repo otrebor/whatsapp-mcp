@@ -1276,7 +1276,9 @@ are documented in [docs/RELEASING.md](docs/RELEASING.md).
 - **Pairing fails with `Client outdated` or HTTP 405**: Update to the latest
   release and rebuild the bridge. WhatsApp periodically raises the minimum
   supported linked-device client version, which can make older whatsmeow builds
-  fail before pairing completes.
+  fail before pairing completes. It can also cut off a bridge that is already
+  linked: `bridge_status` / `/api/health` then report `client_outdated: true`,
+  and it stays offline until updated. No new QR scan is needed afterwards.
 - **QR Code Not Displaying**: Call `get_pairing_qr` from your MCP client, or
   fetch `GET /api/pairing/qr.png` with the bridge token. Otherwise restart the
   bridge and check terminal QR code support.
