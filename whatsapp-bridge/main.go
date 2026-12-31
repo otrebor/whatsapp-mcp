@@ -3234,6 +3234,11 @@ func newEventHandler(client *whatsmeow.Client, messageStore *MessageStore, sig *
 			logger.Infof("✓ Successfully connected to WhatsApp servers")
 			clientOutdated.Store(false)
 
+		case *events.QR:
+			// Connected only fires after login, so while unlinked a pairing
+			// code is the proof that WhatsApp accepts this version.
+			clientOutdated.Store(false)
+
 		case *events.OfflineSyncPreview:
 			logger.Infof("Catching up on %d missed events (messages=%d receipts=%d notifications=%d appdata=%d)",
 				v.Total, v.Messages, v.Receipts, v.Notifications, v.AppDataChanges)

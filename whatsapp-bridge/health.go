@@ -11,7 +11,7 @@ var restServerErr atomic.Pointer[string]
 
 // clientOutdated is set while WhatsApp rejects this build's client version
 // (HTTP 405). Reconnecting cannot fix that, only a newer whatsmeow can, so it
-// stays set until a connection succeeds.
+// stays set until WhatsApp accepts a connection.
 var clientOutdated atomic.Bool
 
 // bridgeRuntime is what an in-process UI needs from a running bridge. It is

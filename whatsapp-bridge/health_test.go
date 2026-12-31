@@ -94,7 +94,7 @@ func TestHealthEndpoint_ConnectedReturns200(t *testing.T) {
 	}
 }
 
-func TestClientOutdated_SetUntilConnected(t *testing.T) {
+func TestClientOutdated_SetUntilAccepted(t *testing.T) {
 	withPairingState(t, pairingPaired)
 	withOfflineSyncState(t)
 	clientOutdated.Store(false)
@@ -118,5 +118,12 @@ func TestClientOutdated_SetUntilConnected(t *testing.T) {
 	handler(&events.Connected{})
 	if outdated() {
 		t.Error("ClientOutdated still set after Connected")
+	}
+
+	// An unlinked bridge gets a QR code, not Connected.
+	handler(&events.ClientOutdated{})
+	handler(&events.QR{Codes: []string{"code"}})
+	if outdated() {
+		t.Error("ClientOutdated still set after a QR code")
 	}
 }
